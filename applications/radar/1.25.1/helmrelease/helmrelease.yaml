@@ -1,0 +1,38 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: ${releaseName}-1.25.1-chart
+  namespace: ${releaseNamespace}
+spec:
+  interval: 24h
+  ref:
+    tag: 1.25.1
+  url: oci://ghcr.io/skyhook-io/charts/radar
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: radar
+  namespace: ${releaseNamespace}
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: ${releaseName}-1.25.1-chart
+    namespace: ${releaseNamespace}
+  install:
+    createNamespace: true
+    remediation:
+      retries: 30
+  interval: 15s
+  # Radar gets a namespace of its own. Connected to Radar Cloud, it refuses
+  # changes, shells, port-forwards and Secret reads in the namespace it runs in,
+  # which would otherwise cover the workspace's other applications.
+  targetNamespace: radar
+  upgrade:
+    remediation:
+      retries: 30
+  valuesFrom:
+    - kind: ConfigMap
+      name: ${releaseName}-1.25.1-defaults
